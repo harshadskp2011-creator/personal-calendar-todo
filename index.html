@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172554">
+<meta name="description" content="A private, offline-first personal calendar and task planner.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>My Life Planner</title>
+<style>
+:root{--navy:#172554;--blue:#2563eb;--bg:#f4f6fb;--card:#fff;--ink:#182235;--muted:#697586;--line:#e5e9f1;--green:#16845b;--red:#c24141}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:white;padding:18px 16px 16px;position:sticky;top:0;z-index:5}
+.head{max-width:900px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:20px;margin:0}header p{margin:4px 0 0;color:#cbd5e1;font-size:12px}
+main{max-width:900px;margin:auto;padding:14px 14px 90px}
+nav{display:flex;gap:7px;overflow:auto;padding:10px 0 14px;position:sticky;top:72px;background:var(--bg);z-index:4}
+nav button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--ink);padding:9px 13px;border-radius:20px;font-weight:600}
+nav button.active{background:var(--blue);border-color:var(--blue);color:white}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #17255408}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.muted{color:var(--muted);font-size:13px}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{background:#f8faff;border-radius:12px;padding:12px}.stat b{display:block;font-size:23px;color:var(--navy)}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d8deea;border-radius:10px;background:white;color:var(--ink);font:inherit;margin:5px 0 10px}
+textarea{min-height:72px;resize:vertical}label{font-size:13px;color:var(--muted);display:block}
+button.primary,.primary{background:var(--blue);color:white;border:0;border-radius:10px;padding:11px 14px;font-weight:700}
+button.secondary{background:#eef3ff;color:#1d4ed8;border:0;border-radius:10px;padding:9px 12px;font-weight:650}
+button.danger{background:#fff0f0;color:var(--red);border:0;border-radius:9px;padding:7px 10px}
+button:active{transform:scale(.98)}
+.item{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}.item input[type=checkbox]{width:20px;height:20px;margin:2px 0;accent-color:var(--green)}
+.item .grow{flex:1;min-width:0}.item strong{display:block;overflow-wrap:anywhere}.done strong{text-decoration:line-through;color:#8993a3}
+.pill{font-size:11px;background:#eef3ff;color:#3154a3;padding:3px 7px;border-radius:20px;display:inline-block;margin:3px 3px 0 0}
+.pill.high{background:#fff0e8;color:#b45309}.pill.overdue{background:#fff0f0;color:#b91c1c}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.day{min-height:54px;background:#f8faff;border-radius:9px;padding:6px 2px;font-size:12px;border:1px solid transparent}
+.day.today{border-color:var(--blue);background:#eff6ff}.day.selected{background:#dbeafe;border-color:#2563eb}.day small{display:block;color:var(--blue);font-weight:700}
+.dayname{font-size:11px;color:var(--muted);padding:5px}
+.empty{color:var(--muted);text-align:center;padding:20px 8px}
+.progress{height:8px;background:#e9edf5;border-radius:9px;overflow:hidden;margin:8px 0}.progress span{display:block;height:100%;background:var(--green)}
+footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);padding:9px 14px calc(9px + env(safe-area-inset-bottom));text-align:center;color:var(--muted);font-size:11px}
+.smallbtn{border:0;background:transparent;color:var(--blue);font-weight:700;padding:6px}
+@media(min-width:650px){.stats{grid-template-columns:repeat(3,1fr)}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><h1>My Life Planner</h1><p>Your personal day, organised. Private · Offline-first</p></div><button class="secondary" id="installBtn" hidden>Install app</button></div></header>
+<main>
+<nav id="tabs">
+<button class="active" data-tab="today">Today</button><button data-tab="tasks">Tasks</button><button data-tab="calendar">Calendar</button><button data-tab="habits">Habits</button><button data-tab="goals">Goals</button><button data-tab="settings">Backup</button>
+</nav>
+<section class="panel active" id="today">
+<div class="card"><div class="row"><div><div class="muted" id="todayDate"></div><h2 style="margin:3px 0">Today at a glance</h2></div><button class="secondary" id="quickAdd">+ Task</button></div>
+<div class="stats"><div class="stat"><b id="dueCount">0</b><span class="muted">Due today</span></div><div class="stat"><b id="doneCount">0</b><span class="muted">Completed</span></div><div class="stat"><b id="habitCount">0</b><span class="muted">Habits done</span></div></div></div>
+<div class="card"><h3>Today's tasks</h3><div id="todayTasks"></div></div>
+<div class="card"><h3>Daily planning suggestion</h3><p class="muted">A simple rule-based plan using your due dates and priorities. No AI service or data upload.</p><div id="suggestion" class="muted"></div></div>
+<div class="card"><h3>Today's habits</h3><div id="todayHabits"></div></div>
+</section>
+<section class="panel" id="tasks">
+<div class="card"><h2>Add a task</h2><form id="taskForm"><label>Task name</label><input id="taskTitle" required maxlength="100" placeholder="e.g. 30-minute walk"><div class="formgrid"><div><label>Due date</label><input id="taskDate" type="date"></div><div><label>Priority</label><select id="taskPriority"><option>Normal</option><option>High</option><option>Low</option></select></div><div><label>Category</label><select id="taskCategory"><option>Personal</option><option>Health & Fitness</option><option>Family</option><option>Travel</option><option>Finance</option><option>Learning</option><option>Other</option></select></div><div><label>Reminder time (optional)</label><input id="taskTime" type="time"></div></div><label>Notes (optional)</label><textarea id="taskNotes" placeholder="Additional details"></textarea><button class="primary" type="submit">Save task</button></form></div>
+<div class="card"><div class="row"><h2>My tasks</h2><select id="taskFilter" style="width:auto;margin:0"><option value="all">All tasks</option><option value="open">Open</option><option value="done">Completed</option></select></div><div id="taskList"></div></div>
+</section>
+<section class="panel" id="calendar">
+<div class="card"><div class="calendar-head"><button class="secondary" id="prevMonth">‹</button><h2 id="monthTitle"></h2><button class="secondary" id="nextMonth">›</button></div><div class="days" id="calendarGrid"></div></div>
+<div class="card"><h3 id="selectedDateTitle">Selected day</h3><div id="selectedDateTasks"></div><button class="secondary" id="addForDate">+ Add task for this date</button></div>
+</section>
+<section class="panel" id="habits">
+<div class="card"><h2>Build your habits</h2><form id="habitForm"><label>Habit name</label><input id="habitName" required maxlength="70" placeholder="e.g. Read for 20 minutes"><button class="primary">Add habit</button></form></div>
+<div class="card"><h2>Daily check-in</h2><p class="muted">Tick each habit when completed. Your check-ins stay on this device.</p><div id="habitList"></div></div>
+</section>
+<section class="panel" id="goals">
+<div class="card"><h2>Personal goals</h2><form id="goalForm"><label>Goal</label><input id="goalName" required maxlength="100" placeholder="e.g. Complete 12 books"><label>Target date (optional)</label><input id="goalDate" type="date"><button class="primary">Add goal</button></form></div>
+<div id="goalList"></div>
+</section>
+<section class="panel" id="settings">
+<div class="card"><h2>Your data stays on this device</h2><p class="muted">This app stores tasks, habits, goals and check-ins in this browser's local storage. It does not send your information to a server. Clearing browser data or uninstalling/resetting the browser may erase it.</p><div class="row"><button class="primary" id="exportBtn">Export backup</button><label class="secondary" style="padding:9px 12px;border-radius:10px;cursor:pointer">Import backup<input type="file" id="importFile" accept="application/json" hidden></label></div></div>
+<div class="card"><h3>Install on Android</h3><ol class="muted"><li>Open this app's hosted address in Chrome.</li><li>Tap the browser menu (⋮).</li><li>Choose “Install app” or “Add to Home screen”.</li></ol><p class="muted">For offline app installation, the files need to be served from a secure HTTPS address. The data itself remains local to your browser.</p></div>
+<div class="card"><h3>Reset app</h3><p class="muted">Permanently deletes this app's locally stored data. Export a backup first.</p><button class="danger" id="resetBtn">Delete all local data</button></div>
+</section>
+</main>
+<footer>My Life Planner · Private local storage · Make a regular backup</footer>
+<script>
+const KEY='my-life-planner-v1';
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const uid=()=>Math.random().toString(36).slice(2,10);
+let data=load(), selectedDate=todayISO(), monthCursor=new Date();
+function blank(){return {tasks:[],habits:[],checks:{},goals:[]}}
+function load(){try{return {...blank(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return blank()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(iso){if(!iso)return 'No date';return new Date(iso+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
+function tasksFor(date){return data.tasks.filter(t=>t.date===date)}
+function taskHtml(t){const overdue=t.date&&t.date<todayISO()&&!t.done;return `<div class="item ${t.done?'done':''}"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}',this.checked)"><div class="grow"><strong>${esc(t.title)}</strong><div class="muted">${t.date?fmt(t.date):'No due date'} ${t.time?' · '+esc(t.time):''} · ${esc(t.category||'Personal')}</div>${t.notes?`<div class="muted">${esc(t.notes)}</div>`:''}<span class="pill ${t.priority==='High'?'high':''}">${esc(t.priority||'Normal')} priority</span>${overdue?'<span class="pill overdue">Overdue</span>':''}</div><button class="danger" onclick="deleteTask('${t.id}')">×</button></div>`}
+function toggleTask(id,v){let t=data.tasks.find(x=>x.id===id);if(t)t.done=v;save()}
+function deleteTask(id){data.tasks=data.tasks.filter(x=>x.id!==id);save()}
+function toggleHabit(id,v){let k=todayISO();data.checks[k]??=[];data.checks[k]=v?[...new Set([...data.checks[k],id])]:data.checks[k].filter(x=>x!==id);save()}
+function deleteHabit(id){data.habits=data.habits.filter(x=>x.id!==id);Object.keys(data.checks).forEach(k=>data.checks[k]=data.checks[k].filter(x=>x!==id));save()}
+function render(){
+ const today=todayISO(), due=tasksFor(today), done=due.filter(t=>t.done).length;
+ document.getElementById('todayDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ document.getElementById('dueCount').textContent=due.filter(t=>!t.done).length;document.getElementById('doneCount').textContent=done;document.getElementById('habitCount').textContent=(data.checks[today]||[]).length;
+ document.getElementById('todayTasks').innerHTML=due.length?due.map(taskHtml).join(''):'<div class="empty">No tasks due today. Enjoy the breathing space.</div>';
+ const open=data.tasks.filter(t=>!t.done).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.priority==='High'?-1:1));
+ document.getElementById('suggestion').innerHTML=open.length?`<strong>Suggested next step:</strong> ${esc(open[0].title)}${open[0].date?' · due '+fmt(open[0].date):''}. ${open.filter(t=>t.priority==='High').length} high-priority task(s) remain open.`:'You are clear of open tasks. Add a task when something needs attention.'; 
+ const checks=data.checks[today]||[];
+ document.getElementById('todayHabits').innerHTML=data.habits.length?data.habits.map(h=>`<div class="item"><input type="checkbox" ${checks.includes(h.id)?'checked':''} onchange="toggleHabit('${h.id}',this.checked)"><div class="grow">${esc(h.name)}</div></div>`).join(''):'<div class="empty">Add a habit in the Habits tab.</div>';
+ const filter=document.getElementById('taskFilter')?.value||'all';let list=data.tasks.filter(t=>filter==='all'||(filter==='done'?t.done:!t.done)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+ document.getElementById('taskList').innerHTML=list.length?list.map(taskHtml).join(''):'<div class="empty">No tasks here yet.</div>';
+ renderCalendar();
+ document.getElementById('habitList').innerHTML=data.habits.length?data.habits.map(h=>`<div class="item"><input type="checkbox" ${(data.checks[today]||[]).includes(h.id)?'checked':''} onchange="toggleHabit('${h.id}',this.checked)"><div class="grow"><strong>${esc(h.name)}</strong><div class="muted">Today's check-in</div></div><button class="danger" onclick="deleteHabit('${h.id}')">×</button></div>`).join(''):'<div class="empty">No habits added yet.</div>';
+ document.getElementById('goalList').innerHTML=data.goals.length?data.goals.map(g=>`<div class="card"><div class="row"><strong>${esc(g.name)}</strong><button class="danger" onclick="deleteGoal('${g.id}')">×</button></div><div class="muted">${g.date?'Target: '+fmt(g.date):'No target date'}</div></div>`).join(''):'<div class="empty">No goals added yet.</div>';
+}
+function renderCalendar(){
+ const y=monthCursor.getFullYear(),m=monthCursor.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+ document.getElementById('monthTitle').textContent=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ let cells=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="dayname">${x}</div>`).join('');
+ for(let i=0;i<start;i++)cells+='<div></div>';
+ for(let d=1;d<=days;d++){let iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,count=tasksFor(iso).filter(t=>!t.done).length;cells+=`<button class="day ${iso===todayISO()?'today':''} ${iso===selectedDate?'selected':''}" onclick="selectDate('${iso}')">${d}${count?`<small>${count} task${count>1?'s':''}</small>`:''}</button>`}
+ document.getElementById('calendarGrid').innerHTML=cells;
+ document.getElementById('selectedDateTitle').textContent='Tasks · '+fmt(selectedDate);
+ let ts=tasksFor(selectedDate);document.getElementById('selectedDateTasks').innerHTML=ts.length?ts.map(taskHtml).join(''):'<div class="empty">Nothing scheduled for this day.</div>';
+}
+function selectDate(d){selectedDate=d;renderCalendar()}
+function deleteGoal(id){data.goals=data.goals.filter(g=>g.id!==id);save()}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));}));
+document.getElementById('taskForm').addEventListener('submit',e=>{e.preventDefault();data.tasks.push({id:uid(),title:taskTitle.value.trim(),date:taskDate.value,priority:taskPriority.value,category:taskCategory.value,time:taskTime.value,notes:taskNotes.value.trim(),done:false});e.target.reset();taskDate.value=todayISO();save();});
+document.getElementById('habitForm').addEventListener('submit',e=>{e.preventDefault();data.habits.push({id:uid(),name:habitName.value.trim()});e.target.reset();save()});
+document.getElementById('goalForm').addEventListener('submit',e=>{e.preventDefault();data.goals.push({id:uid(),name:goalName.value.trim(),date:goalDate.value});e.target.reset();save()});
+document.getElementById('taskFilter').addEventListener('change',render);
+document.getElementById('prevMonth').onclick=()=>{monthCursor.setMonth(monthCursor.getMonth()-1);renderCalendar()};
+document.getElementById('nextMonth').onclick=()=>{monthCursor.setMonth(monthCursor.getMonth()+1);renderCalendar()};
+document.getElementById('addForDate').onclick=()=>{document.querySelector('[data-tab=tasks]').click();taskDate.value=selectedDate;taskTitle.focus()};
+document.getElementById('quickAdd').onclick=()=>{document.querySelector('[data-tab=tasks]').click();taskDate.value=todayISO();taskTitle.focus()};
+document.getElementById('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-life-planner-backup-'+todayISO()+'.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('importFile').onchange=async e=>{try{let obj=JSON.parse(await e.target.files[0].text());if(!obj||!Array.isArray(obj.tasks)||!Array.isArray(obj.habits)||!Array.isArray(obj.goals))throw Error();data={...blank(),...obj};save();alert('Backup restored.')}catch{alert('Could not read that backup file.')}e.target.value=''};
+document.getElementById('resetBtn').onclick=()=>{if(confirm('Delete all tasks, habits, goals and check-ins from this device?')){data=blank();save()}};
+taskDate.value=todayISO();
+let deferredPrompt;const installBtn=document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.hidden=false});
+installBtn.onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.hidden=true}};
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>

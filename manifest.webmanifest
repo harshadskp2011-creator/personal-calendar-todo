@@ -1,0 +1,9 @@
+{
+  "name": "My Life Planner",
+  "short_name": "Life Planner",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#172554",
+  "description": "Private personal calendar, tasks, habits and goals."
+}
